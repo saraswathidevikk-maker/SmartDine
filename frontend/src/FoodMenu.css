@@ -1,0 +1,138 @@
+
+* {
+  box-sizing: border-box;
+}
+
+.food-page {
+  min-height: 100vh;
+  background: #f3f7f4;
+  font-family: Arial, sans-serif;
+  color: #183d2c;
+}
+
+.food-header {
+  background: #174d33;
+  color: white;
+  padding: 20px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.food-header h1 {
+  font-size: 30px;
+}
+
+.food-header button {
+  background: white;
+  color: #174d33;
+  border: none;
+  padding: 11px 20px;
+  border-radius: 7px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.food-content {
+  width: 90%;
+  max-width: 1200px;
+  margin: 35px auto;
+}
+
+.food-banner {
+  background: linear-gradient(135deg, #174d33, #389365);
+  color: white;
+  padding: 55px 40px;
+  border-radius: 16px;
+  margin-bottom: 40px;
+}
+
+.food-banner h2 {
+  font-size: 34px;
+  margin-bottom: 12px;
+}
+
+.food-banner p {
+  font-size: 16px;
+}
+
+.food-title {
+  font-size: 25px;
+  margin-bottom: 25px;
+}
+
+.food-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.food-card {
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.06);
+  transition: transform 0.3s;
+}
+
+.food-card:hover {
+  transform: translateY(-5px);
+}
+
+.food-image {
+  height: 170px;
+  background: #e1eee5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 70px;
+}
+
+.food-details {
+  padding: 22px;
+}
+
+.food-details h3 {
+  font-size: 19px;
+  margin-bottom: 10px;
+}
+
+.food-details p {
+  color: #777;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+.food-details strong {
+  color: #174d33;
+  font-size: 18px;
+}
+
+.add-cart-button {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px;
+  background: #174d33;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.add-cart-button:hover {
+  background: #389365;
+}
+
+@media (max-width: 900px) {
+  .food-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 550px) {
+  .food-grid {
+    grid-template-columns: 1fr;
+  }
+}
