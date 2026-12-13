@@ -1,15 +1,49 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import './Dashboard.css'
 import Restaurants from './Restaurants'
 import FoodMenu from './FoodMenu'
 import Cart from './Cart'
 import Orders from './Orders'
 
-function Dashboard({ username, onLogout }) {
+function Dashboard({ username, token, onLogout }) {
   const [currentPage, setCurrentPage] = useState('dashboard')
   const [cartItems, setCartItems] = useState([])
   const [orders, setOrders] = useState([])
+  const [placingOrder, setPlacingOrder] = useState(false)
+  const [ordersLoading, setOrdersLoading] = useState(true)
+  const [message, setMessage] = useState('')
+
+  // Load previous orders from Django
+  useEffect(() => {
+    const fetchOrders = async () => {
+      try {
+        const response = await fetch(
+          'http://127.0.0.1:8000/api/orders/',
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `Token ${token}`,
+              'Content-Type': 'application/json',
+            },
+          }
+        )
+
+        if (!response.ok) {
+          throw new Error('Could not load your orders.')
+        }
+
+        const data = await response.json()
+        setOrders(data)
+      } catch (error) {
+        setMessage(error.message)
+      } finally {
+        setOrdersLoading(false)
+      }
+    }
+
+    fetchOrders()
+  }, [token])
 
   const addToCart = (food) => {
     setCartItems((previousItems) => {
@@ -49,29 +83,55 @@ function Dashboard({ username, onLogout }) {
     )
   }
 
-  const placeOrder = () => {
-    if (cartItems.length === 0) return
+  // Save order in Django database
+  const placeOrder = async () => {
+    if (cartItems.length === 0 || placingOrder) return
 
-    const total = cartItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    )
+    setPlacingOrder(true)
+    setMessage('')
 
-    const newOrder = {
-      id: Date.now(),
-      items: [...cartItems],
-      total: total,
-      status: 'Pending',
-      date: new Date().toLocaleString()
+    const orderData = {
+      items: cartItems.map((item) => ({
+        food_name: item.name,
+        price: Number(item.price),
+        quantity: item.quantity,
+      })),
     }
 
-    setOrders((previousOrders) => [
-      newOrder,
-      ...previousOrders
-    ])
+    try {
+      const response = await fetch(
+        'http://127.0.0.1:8000/api/orders/place/',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Token ${token}`,
+          },
+          body: JSON.stringify(orderData),
+        }
+      )
 
-    setCartItems([])
-    setCurrentPage('orders')
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || 'Unable to place your order.'
+        )
+      }
+
+      setOrders((previousOrders) => [
+        data.order,
+        ...previousOrders,
+      ])
+
+      setCartItems([])
+      setMessage(data.message || 'Order placed successfully!')
+      setCurrentPage('orders')
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setPlacingOrder(false)
+    }
   }
 
   if (currentPage === 'restaurants') {
@@ -107,7 +167,12 @@ function Dashboard({ username, onLogout }) {
     return (
       <Orders
         orders={orders}
-        onBack={() => setCurrentPage('dashboard')}
+        loading={ordersLoading}
+        message={message}
+        onBack={() => {
+          setMessage('')
+          setCurrentPage('dashboard')
+        }}
       />
     )
   }
@@ -169,7 +234,10 @@ function Dashboard({ username, onLogout }) {
 
             <div
               className="dashboard-card"
-              onClick={() => setCurrentPage('orders')}
+              onClick={() => {
+                setMessage('')
+                setCurrentPage('orders')
+              }}
               style={{ cursor: 'pointer' }}
             >
               <div className="card-icon">📦</div>

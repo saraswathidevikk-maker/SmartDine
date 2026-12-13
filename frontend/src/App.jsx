@@ -58,6 +58,7 @@ function App() {
     return (
       <Dashboard
         username={username.trim()}
+        token={token}
         onLogout={handleLogout}
       />
     )

@@ -1,12 +1,16 @@
 
 from django.http import JsonResponse
 from django.contrib.auth import authenticate
+
 from rest_framework import status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
+from rest_framework.authentication import TokenAuthentication
+from rest_framework.permissions import IsAuthenticated
 
-from .serializers import RegisterSerializer
+from .serializers import RegisterSerializer, OrderSerializer
+from .models import Order
 
 
 def home(request):
@@ -55,3 +59,39 @@ def login(request):
     return Response({
         'message': 'Invalid username or password!'
     }, status=status.HTTP_401_UNAUTHORIZED)
+
+
+@api_view(['POST'])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def place_order(request):
+    serializer = OrderSerializer(
+        data=request.data,
+        context={'request': request}
+    )
+
+    if serializer.is_valid():
+        order = serializer.save()
+
+        return Response({
+            'message': 'Order placed successfully!',
+            'order': OrderSerializer(order).data
+        }, status=status.HTTP_201_CREATED)
+
+    return Response(
+        serializer.errors,
+        status=status.HTTP_400_BAD_REQUEST
+    )
+
+
+@api_view(['GET'])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def get_orders(request):
+    orders = Order.objects.filter(
+        user=request.user
+    ).order_by('-created_at')
+
+    serializer = OrderSerializer(orders, many=True)
+
+    return Response(serializer.data, status=status.HTTP_200_OK)

@@ -1,7 +1,7 @@
 
 import './Orders.css'
 
-function Orders({ orders, onBack }) {
+function Orders({ orders, onBack, loading, message }) {
   return (
     <div className="orders-page">
       <header className="orders-header">
@@ -12,7 +12,15 @@ function Orders({ orders, onBack }) {
       <main className="orders-content">
         <h2>My Orders 📦</h2>
 
-        {orders.length === 0 ? (
+        {message && (
+          <p className="message">{message}</p>
+        )}
+
+        {loading ? (
+          <div className="empty-orders">
+            <p>Loading your orders...</p>
+          </div>
+        ) : orders.length === 0 ? (
           <div className="empty-orders">
             <h3>No orders yet!</h3>
             <p>Your placed orders will appear here.</p>
@@ -32,14 +40,19 @@ function Orders({ orders, onBack }) {
                 <div className="order-items">
                   {order.items.map((item) => (
                     <p key={item.id}>
-                      {item.emoji} {item.name} × {item.quantity}
+                      🍽️ {item.food_name} × {item.quantity}
                     </p>
                   ))}
                 </div>
 
                 <div className="order-bottom">
-                  <strong>Total: ₹{order.total}</strong>
-                  <span>{order.date}</span>
+                  <strong>
+                    Total: ₹{Number(order.total).toFixed(2)}
+                  </strong>
+
+                  <span>
+                    {new Date(order.created_at).toLocaleString()}
+                  </span>
                 </div>
               </div>
             ))}
