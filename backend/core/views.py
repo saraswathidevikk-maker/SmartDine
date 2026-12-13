@@ -3,14 +3,23 @@ from django.http import JsonResponse
 from django.contrib.auth import authenticate
 
 from rest_framework import status
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.decorators import (
+    api_view,
+    authentication_classes,
+    permission_classes
+)
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
 
-from .serializers import RegisterSerializer, OrderSerializer
-from .models import Order
+from .serializers import (
+    RegisterSerializer,
+    OrderSerializer,
+    RestaurantSerializer,
+    FoodSerializer
+)
+from .models import Order, Restaurant, Food
 
 
 def home(request):
@@ -18,6 +27,28 @@ def home(request):
         'message': 'Welcome to SmartDine!',
         'status': 'success'
     })
+
+
+@api_view(['GET'])
+def get_restaurants(request):
+    restaurants = Restaurant.objects.all().order_by('id')
+    serializer = RestaurantSerializer(restaurants, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['GET'])
+def get_foods(request):
+    foods = Food.objects.filter(
+        is_available=True
+    ).select_related('restaurant').order_by('id')
+
+    restaurant_id = request.query_params.get('restaurant')
+
+    if restaurant_id:
+        foods = foods.filter(restaurant_id=restaurant_id)
+
+    serializer = FoodSerializer(foods, many=True)
+    return Response(serializer.data)
 
 
 @api_view(['POST'])

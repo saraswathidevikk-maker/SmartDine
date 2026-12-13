@@ -8,6 +8,7 @@ import Orders from './Orders'
 
 function Dashboard({ username, token, onLogout }) {
   const [currentPage, setCurrentPage] = useState('dashboard')
+  const [selectedRestaurant, setSelectedRestaurant] = useState(null)
   const [cartItems, setCartItems] = useState([])
   const [orders, setOrders] = useState([])
   const [placingOrder, setPlacingOrder] = useState(false)
@@ -45,6 +46,7 @@ function Dashboard({ username, token, onLogout }) {
     fetchOrders()
   }, [token])
 
+  // Add food to cart
   const addToCart = (food) => {
     setCartItems((previousItems) => {
       const existingItem = previousItems.find(
@@ -65,6 +67,7 @@ function Dashboard({ username, token, onLogout }) {
     setCurrentPage('cart')
   }
 
+  // Update food quantity
   const updateQuantity = (id, change) => {
     setCartItems((previousItems) =>
       previousItems
@@ -77,13 +80,14 @@ function Dashboard({ username, token, onLogout }) {
     )
   }
 
+  // Remove food from cart
   const removeFromCart = (id) => {
     setCartItems((previousItems) =>
       previousItems.filter((item) => item.id !== id)
     )
   }
 
-  // Save order in Django database
+  // Place order in Django database
   const placeOrder = async () => {
     if (cartItems.length === 0 || placingOrder) return
 
@@ -134,23 +138,37 @@ function Dashboard({ username, token, onLogout }) {
     }
   }
 
+  // Restaurants page
   if (currentPage === 'restaurants') {
     return (
       <Restaurants
         onBack={() => setCurrentPage('dashboard')}
+        onSelectRestaurant={(restaurant) => {
+          setSelectedRestaurant(restaurant)
+          setCurrentPage('food')
+        }}
       />
     )
   }
 
+  // Food menu page
   if (currentPage === 'food') {
     return (
       <FoodMenu
-        onBack={() => setCurrentPage('dashboard')}
+        restaurant={selectedRestaurant}
+        onBack={() => {
+          if (selectedRestaurant) {
+            setCurrentPage('restaurants')
+          } else {
+            setCurrentPage('dashboard')
+          }
+        }}
         onAddToCart={addToCart}
       />
     )
   }
 
+  // Cart page
   if (currentPage === 'cart') {
     return (
       <Cart
@@ -163,6 +181,7 @@ function Dashboard({ username, token, onLogout }) {
     )
   }
 
+  // Orders page
   if (currentPage === 'orders') {
     return (
       <Orders
@@ -177,6 +196,7 @@ function Dashboard({ username, token, onLogout }) {
     )
   }
 
+  // Main dashboard
   return (
     <div className="dashboard">
       <header className="dashboard-header">
@@ -213,7 +233,10 @@ function Dashboard({ username, token, onLogout }) {
 
             <div
               className="dashboard-card"
-              onClick={() => setCurrentPage('food')}
+              onClick={() => {
+                setSelectedRestaurant(null)
+                setCurrentPage('food')
+              }}
               style={{ cursor: 'pointer' }}
             >
               <div className="card-icon">🍕</div>
