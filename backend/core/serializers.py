@@ -1,6 +1,7 @@
 
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
 from rest_framework import serializers
 
 from .models import Restaurant, Food, Order, OrderItem
@@ -52,9 +53,15 @@ class FoodSerializer(serializers.ModelSerializer):
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
+    food = serializers.PrimaryKeyRelatedField(
+        queryset=Food.objects.filter(is_available=True),
+        write_only=True
+    )
+
     class Meta:
         model = OrderItem
-        fields = ['id', 'food_name', 'price', 'quantity']
+        fields = ['id', 'food', 'food_name', 'price', 'quantity']
+        read_only_fields = ['id', 'food_name', 'price']
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -65,13 +72,16 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ['id', 'items', 'total', 'status', 'created_at']
         read_only_fields = ['id', 'total', 'status', 'created_at']
 
+    @transaction.atomic
     def create(self, validated_data):
         items_data = validated_data.pop('items')
 
-        total = sum(
-            item['price'] * item['quantity']
-            for item in items_data
-        )
+        total = 0
+
+        for item in items_data:
+            food = item['food']
+            quantity = item['quantity']
+            total += food.price * quantity
 
         order = Order.objects.create(
             user=self.context['request'].user,
@@ -79,9 +89,14 @@ class OrderSerializer(serializers.ModelSerializer):
         )
 
         for item in items_data:
+            food = item['food']
+            quantity = item['quantity']
+
             OrderItem.objects.create(
                 order=order,
-                **item
+                food_name=food.name,
+                price=food.price,
+                quantity=quantity
             )
 
         return order

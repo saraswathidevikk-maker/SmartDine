@@ -87,7 +87,7 @@ function Dashboard({ username, token, onLogout }) {
     )
   }
 
-  // Place order in Django database
+  // Place order using database food prices
   const placeOrder = async () => {
     if (cartItems.length === 0 || placingOrder) return
 
@@ -96,8 +96,7 @@ function Dashboard({ username, token, onLogout }) {
 
     const orderData = {
       items: cartItems.map((item) => ({
-        food_name: item.name,
-        price: Number(item.price),
+        food: item.id,
         quantity: item.quantity,
       })),
     }
@@ -119,7 +118,8 @@ function Dashboard({ username, token, onLogout }) {
 
       if (!response.ok) {
         throw new Error(
-          data.message || 'Unable to place your order.'
+          data.message || JSON.stringify(data) ||
+          'Unable to place your order.'
         )
       }
 
@@ -266,7 +266,7 @@ function Dashboard({ username, token, onLogout }) {
               <div className="card-icon">📦</div>
               <h3>My Orders</h3>
               <h3>{orders.length} orders</h3>
-              <p>Keep track of your orders.</p>
+              <p>Keep track of your food orders.</p>
             </div>
 
           </div>
